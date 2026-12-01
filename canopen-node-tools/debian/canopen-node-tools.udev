@@ -1,0 +1,18 @@
+# USB-CAN adapters with an in-kernel SocketCAN driver: configure the bit rate
+# and bring the interface up as soon as it appears, through
+# canopen-node-tools@IFACE.service. See canopen-node(1).
+#
+# Matching on the driver rather than on USB IDs covers every adapter each
+# driver supports (candleLight/CANable/canable2 on gs_usb, PEAK PCAN-USB,
+# Kvaser, EMS, esd, 8devices, Microchip CAN BUS Analyzer, Theobroma, ETAS).
+#
+# To opt out: ln -s /dev/null /etc/udev/rules.d/60-canopen-node-tools.rules
+
+ACTION=="remove", GOTO="canopen_node_tools_end"
+SUBSYSTEM!="net", GOTO="canopen_node_tools_end"
+KERNEL!="can*", GOTO="canopen_node_tools_end"
+
+DRIVERS=="gs_usb|peak_usb|kvaser_usb|ems_usb|esd_usb|esd_usb2|usb_8dev|mcba_usb|ucan|etas_es58x|f81604", \
+  TAG+="systemd", ENV{SYSTEMD_WANTS}+="canopen-node-tools@%k.service"
+
+LABEL="canopen_node_tools_end"

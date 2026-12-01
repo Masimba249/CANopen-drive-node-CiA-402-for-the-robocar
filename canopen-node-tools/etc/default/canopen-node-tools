@@ -1,0 +1,26 @@
+# Settings for canopen-node-tools@IFACE.service, which brings up a SocketCAN
+# interface. Per-interface overrides go in /etc/canopen-node-tools/IFACE.conf
+# (same syntax). See canopen-node(1).
+
+# Nominal bit rate. Every node on the bus must agree; the robocar drive node
+# defaults to 500 kbit/s.
+BITRATE=500000
+
+# Sample point, e.g. 0.875. Empty lets the kernel choose (CiA 301 recommends
+# 87.5 %).
+SAMPLE_POINT=
+
+# Milliseconds before automatic recovery from bus-off. 0 disables it.
+RESTART_MS=100
+
+# Transmit queue length in frames. SDO block download needs well over the
+# kernel default of 10.
+TXQUEUELEN=1000
+
+# Report bus errors as error frames: on, off, or empty to leave the driver's
+# default. Not every controller supports it (the MCP2515 does not).
+BERR_REPORTING=
+
+# Receive only, never acknowledge or transmit: on, off, or empty. Useful for
+# sniffing a bus you must not disturb.
+LISTEN_ONLY=

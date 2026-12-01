@@ -1,0 +1,33 @@
+Source: python-canopen
+Section: python
+Priority: optional
+Maintainer: Collins Masimba <Masimba249@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-can,
+ python3-pytest <!nocheck>,
+ python3-setuptools,
+ python3-setuptools-scm,
+Standards-Version: 4.7.2
+Homepage: https://github.com/canopen-python/canopen
+Rules-Requires-Root: no
+Testsuite: autopkgtest-pkg-pybuild
+
+Package: python3-canopen
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+Description: CANopen stack for Python
+ A Python implementation of the CANopen protocol (CiA 301) on top of
+ python-can. It can act as a master or a slave node and supports:
+ .
+  * NMT master and slave, heartbeat producer and consumer;
+  * SDO client and server, including segmented and block transfer;
+  * PDO with mapping, read from and written to the remote node;
+  * SYNC, EMCY, TIME and LSS;
+  * object dictionaries from EDS and DCF files;
+  * the CiA 402 drive profile.

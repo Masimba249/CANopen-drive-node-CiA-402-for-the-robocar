@@ -1,0 +1,61 @@
+#!/bin/sh
+# Bring a SocketCAN interface up (or down) with the settings from
+# /etc/default/canopen-node-tools and /etc/canopen-node-tools/IFACE.conf.
+# Run by canopen-node-tools@IFACE.service; see canopen-node(1).
+#
+#   canbus-up IFACE          configure and bring up
+#   canbus-up IFACE down     take down
+set -eu
+
+IFACE="${1:?usage: canbus-up IFACE [down]}"
+ACTION="${2:-up}"
+
+case "$IFACE" in
+    *[!A-Za-z0-9_.-]*) echo "canbus-up: bad interface name '$IFACE'" >&2; exit 2 ;;
+esac
+
+BITRATE=500000
+SAMPLE_POINT=
+RESTART_MS=100
+TXQUEUELEN=1000
+BERR_REPORTING=
+LISTEN_ONLY=
+
+# Shared defaults, then per-interface overrides.
+[ -r /etc/default/canopen-node-tools ] && . /etc/default/canopen-node-tools
+[ -r "/etc/canopen-node-tools/$IFACE.conf" ] && . "/etc/canopen-node-tools/$IFACE.conf"
+
+if [ "$ACTION" = down ]; then
+    exec ip link set "$IFACE" down
+fi
+
+if [ ! -e "/sys/class/net/$IFACE" ]; then
+    echo "canbus-up: no network interface '$IFACE'" >&2
+    exit 1
+fi
+
+case "$IFACE" in
+    vcan*)
+        # Virtual bus: no bit timing to set.
+        ip link set "$IFACE" up
+        exit 0
+        ;;
+esac
+
+ip link set "$IFACE" down 2>/dev/null || true
+
+# Optional settings are only passed when set: not every controller supports
+# every control mode (the MCP2515 has no bus-error reporting, for one), and
+# asking for an unsupported one fails the whole command.
+ip link set "$IFACE" type can bitrate "$BITRATE" \
+    ${SAMPLE_POINT:+sample-point "$SAMPLE_POINT"} \
+    restart-ms "$RESTART_MS" \
+    ${BERR_REPORTING:+berr-reporting "$BERR_REPORTING"} \
+    ${LISTEN_ONLY:+listen-only "$LISTEN_ONLY"}
+
+# The default queue of 10 frames is overrun by an SDO block download and
+# shows up as ENOBUFS in python-can.
+ip link set "$IFACE" txqueuelen "$TXQUEUELEN"
+ip link set "$IFACE" up
+
+echo "canbus-up: $IFACE up at $BITRATE bit/s"

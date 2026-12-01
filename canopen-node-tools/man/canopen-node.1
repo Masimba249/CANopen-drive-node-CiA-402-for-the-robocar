@@ -1,0 +1,490 @@
+.TH CANOPEN\-NODE 1 2026-12-01 "canopen-node-tools 0.1.0" "User Commands"
+.SH NAME
+canopen\-node \- inspect, configure, drive and update a CANopen CiA 402 node
+.SH SYNOPSIS
+.B canopen\-node
+.RI [ bus-options ]
+.I command
+.RI [ arguments ]
+.PP
+.B canopen\-node scan
+.br
+.B canopen\-node info
+.br
+.B canopen\-node get
+.IR object " ..."
+.br
+.B canopen\-node set
+.IR object = value " ... [" \fB\-\-file\fP " " file "] [" \fB\-\-save\fP ]
+.br
+.B canopen\-node dump
+.RB [ \-\-config ]
+.br
+.B canopen\-node save
+|
+.B restore\-defaults
+.br
+.B canopen\-node nmt
+.BR start | stop | pre\-operational | reset | reset\-communication
+.br
+.B canopen\-node state
+.RI [ target ]
+.RB [ \-a
+.IR axis ]
+.br
+.B canopen\-node ota flash
+.I image
+.br
+.B canopen\-node ota
+.BR status | confirm | abort
+.SH DESCRIPTION
+.B canopen\-node
+talks to one CANopen node over a SocketCAN interface, using
+python\-canopen.
+It was written for the robocar two\-axis drive node, whose EDS it ships
+with, but everything except
+.B ota
+works with any CiA 301 node given its EDS, and
+.B state
+with any CiA 402 drive.
+.PP
+Values are always read back from the node rather than assumed: a
+.B set
+is verified by reading the object again, and every CiA 402 transition is
+confirmed from the statusword before the next one is sent.
+.SH BUS OPTIONS
+These may be given before or after the command.
+.TP
+.BR \-c ", " \-\-channel " \fIname\fP"
+CAN interface.
+Default
+.BR $CANOPEN_CHANNEL ,
+else
+.BR can0 .
+.TP
+.BR \-i ", " \-\-interface " \fItype\fP"
+python\-can interface type:
+.BR socketcan ,
+.BR slcan ,
+.BR pcan ,
+.BR virtual ,
+\&...
+Default
+.BR $CANOPEN_INTERFACE ,
+else
+.BR socketcan .
+.TP
+.BR \-b ", " \-\-bitrate " \fIbit/s\fP"
+Bit rate, for interface types that set it themselves.
+SocketCAN takes the bit rate from the link instead; see
+.BR "BRINGING UP THE INTERFACE" .
+Default
+.BR $CANOPEN_BITRATE ,
+else 500000.
+.TP
+.BR \-n ", " \-\-node " \fIid\fP"
+Node\-id, 1 to 127, decimal or 0x hexadecimal.
+Default
+.BR $CANOPEN_NODE ,
+else 0x10.
+.TP
+.BR \-e ", " \-\-eds " \fIfile\fP"
+Electronic data sheet describing the node.
+Default
+.BR $CANOPEN_EDS ,
+else the robocar drive EDS shipped with the package.
+.TP
+.BR \-t ", " \-\-sdo\-timeout " \fIseconds\fP"
+How long to wait for each SDO response.
+Default 1.0.
+.TP
+.BR \-j ", " \-\-json
+Print the result as JSON on standard output.
+.TP
+.BR \-q ", " \-\-quiet
+No progress messages on standard error.
+.TP
+.BR \-V ", " \-\-version
+Print the version and exit.
+.SH COMMANDS
+.TP
+.B scan
+Ask every node\-id for its device type (1000h) and list those that answer,
+with their device name (1008h).
+.B \-\-wait
+.I seconds
+sets how long to listen.
+.TP
+.B info
+Device type, versions, identity (1018h), running firmware, heartbeat time,
+error register, the CiA 402 state of every axis and the error history
+(1003h).
+.TP
+.BI get " object" " ..."
+Read objects and print them.
+An object that is a record or an array prints all of its entries.
+.B \-r
+prints only the values, one per line.
+For an object missing from the EDS,
+.B \-\-type
+says how to decode it (see
+.BR VALUES ).
+.TP
+.BI set " object" = value " ..."
+Write objects.
+Every value is parsed and range\-checked against the object's data type
+before anything is sent, so a typo in the third assignment does not leave
+the first two written.
+Each value is then read back; a mismatch gives exit status 1.
+.RS
+.TP
+.BI \-f ", " \-\-file " file"
+Also read
+.IB object = value
+lines from
+.I file
+.RB ( \- " for standard input)."
+Text after
+.B #
+is a comment.
+.TP
+.B \-\-save
+Store to non\-volatile memory afterwards (as
+.BR save ).
+.TP
+.B \-\-no\-verify
+Do not read back.
+.TP
+.BI \-\-type " type"
+Encoding for an object missing from the EDS.
+.RE
+.TP
+.B dump
+Read every readable object in the EDS.
+With
+.BR \-\-config ,
+print only persistent configuration, in the format
+.B set \-\-file
+reads, which makes a backup that can be replayed on this node or another:
+.RS
+.IP
+.EX
+canopen\-node dump \-\-config > drive.cfg
+canopen\-node \-n 0x11 set \-\-file drive.cfg \-\-save
+.EE
+.PP
+Configuration means writable, readable, not process data (not PDO\-mappable)
+and not a command.
+PDO communication and mapping parameters (1400h to 1BFFh) are left out,
+because remapping a PDO needs a specific write order that a plain replay
+does not follow.
+.RE
+.TP
+.B save
+Store parameters to non\-volatile memory: write the signature
+\(lqsave\(rq to 1010h:01.
+.TP
+.B restore\-defaults
+Restore default parameters: write \(lqload\(rq to 1011h:01.
+They take effect after a reset.
+.TP
+.BI nmt " command"
+Send an NMT command:
+.B start
+(to OPERATIONAL),
+.BR stop ,
+.BR pre\-operational ,
+.B reset
+(application) or
+.BR reset\-communication .
+.TP
+.BR state " [\fItarget\fP]"
+Without
+.IR target ,
+show the state of each axis.
+With one, take each axis there, one transition at a time, checking the
+statusword after each step.
+Targets:
+.RS
+.TP
+.BR disabled ", " switch\-on\-disabled
+Power stage off.
+.TP
+.BR ready ", " ready\-to\-switch\-on
+.TP
+.B switched\-on
+Power stage on, no torque.
+.TP
+.BR enabled ", " operation\-enabled
+Ready to move.
+.TP
+.B quick\-stop
+Decelerate on the quick\-stop ramp (6085h).
+Sent whatever the current state; the axis ends in QUICK STOP ACTIVE or
+SWITCH ON DISABLED, depending on its quick\-stop option code (605Ah).
+.TP
+.B fault\-reset
+Clear a latched fault, by a rising edge of controlword bit 7.
+.PP
+An axis in FAULT is never reset implicitly: moving it to another target
+fails unless
+.B \-\-clear\-fault
+is given.
+.TP
+.BI \-a ", " \-\-axis " n"
+Axis 1, 2, \&... or
+.B all
+(the default).
+Axis
+.I n
+has its objects at the index plus (\fIn\fP\-1)\(mu800h, as CiA 402 specifies.
+.TP
+.BI \-\-timeout " seconds"
+Per axis.
+Default 2.
+.RE
+.TP
+.BI "ota flash" " image"
+Update the firmware over CAN.
+.I image
+is the application binary from
+.BR "idf.py build" ;
+its project name and version are read from its header and shown.
+The steps are: write the size and CRC\-32 to 2100h:01 and 2100h:02;
+BEGIN, which erases the spare flash slot; send the image to 2101h by SDO
+block transfer; ACTIVATE, which makes the node check size and CRC, switch
+slot and reboot; wait for its boot\-up message; check that it is running
+the new image on probation and still reports the same vendor\-ID and
+product code; then CONFIRM.
+.IP
+If CONFIRM is not received within 2100h:08 seconds (60 by default) the
+node marks the new image invalid and reboots into the previous one.
+So an image that boots but cannot use the bus rolls itself back, and an
+interrupted update leaves the node running its old firmware.
+.IP
+The update is refused while any axis has its power stage on, and while a
+previous update is still on probation.
+.RS
+.TP
+.B \-\-disable\-axes
+Take powered axes to SWITCH ON DISABLED first.
+.TP
+.B \-\-no\-confirm
+Wait for the reboot but do not confirm, to see the rollback work.
+.TP
+.B \-\-no\-wait
+Return after ACTIVATE.
+Run
+.B ota confirm
+yourself, for example after a test drive, before the timeout.
+.TP
+.B \-\-no\-block
+Use segmented SDO transfer; about half the speed.
+.TP
+.B \-\-force
+Send a file that is not an ESP\-IDF application image.
+.TP
+.BI \-\-erase\-timeout " seconds"
+How long BEGIN may take.
+Default 15.
+.TP
+.BI \-\-reboot\-timeout " seconds"
+Default 30.
+.RE
+.TP
+.B ota status
+The update state, bytes received, the running slot and version, and the
+rollback timeout.
+.TP
+.B ota confirm
+Mark the running image good.
+Refused unless it is on probation.
+.TP
+.B ota abort
+Abandon an update in progress.
+.SH OBJECTS
+An
+.I object
+is an index, optionally with a sub\-index, both hexadecimal; a
+.B 0x
+prefix or
+.B h
+suffix is allowed:
+.BR 6083 ,
+.BR 0x2002:1 ,
+.BR 1018h:04h .
+It may also be the parameter name from the EDS, in any case, with
+.I record.entry
+for an entry of a record:
+.RB \(dq "Producer heartbeat time" \(dq,
+.RB \(dq "Identity object.Serial number" \(dq.
+.SH VALUES
+Values are parsed according to the object's data type in the EDS.
+Integers may be decimal, or hexadecimal, octal or binary with a
+.BR 0x ,
+.B 0o
+or
+.B 0b
+prefix, and may contain
+.B _
+separators; they are checked against the type's range.
+BOOLEAN also accepts
+.BR true / false ,
+.BR on / off
+and
+.BR yes / no .
+REAL32 and REAL64 take decimal numbers.
+Strings are taken as they are.
+OCTET_STRING and DOMAIN take hexadecimal bytes:
+.BR "de ad be ef" .
+.PP
+For an object that is not in the EDS,
+.B \-\-type
+gives the encoding:
+.BR u8 ,
+.BR u16 ,
+.BR u32 ,
+.BR u64 ,
+.BR i8 ,
+.BR i16 ,
+.BR i32 ,
+.BR i64 ,
+.BR f32 ,
+.BR f64 ,
+.B str
+or
+.BR hex .
+.SH BRINGING UP THE INTERFACE
+A SocketCAN interface must be configured and up before
+.B canopen\-node
+can use it.
+The package provides
+.BR canopen\-node\-tools@.service ,
+which does that from the settings in
+.I /etc/default/canopen\-node\-tools
+and, for one interface,
+.IR /etc/canopen\-node\-tools/ IFACE .conf :
+.PP
+.EX
+systemctl enable \-\-now canopen\-node\-tools@can0
+.EE
+.PP
+Enabled this way, the interface is configured whenever it appears: at boot
+for an on\-board controller or an MCP2515 HAT, and on hot\-plug for a USB
+adapter.
+For USB\-CAN adapters driven by
+.BR gs_usb ,
+.BR peak_usb ,
+.B kvaser_usb
+and the other in\-kernel USB CAN drivers, a udev rule starts the service
+on plug\-in even when it is not enabled.
+To opt out of that, mask the rule:
+.PP
+.EX
+ln \-s /dev/null /etc/udev/rules.d/60\-canopen\-node\-tools.rules
+.EE
+.PP
+The settings are
+.BR BITRATE ,
+.BR SAMPLE_POINT ,
+.BR RESTART_MS ,
+.BR TXQUEUELEN ,
+.B BERR_REPORTING
+and
+.BR LISTEN_ONLY ,
+described in the file.
+.B TXQUEUELEN
+defaults to 1000 frames, because the kernel default of 10 is overrun by an
+SDO block transfer.
+.PP
+Serial\-line (slcan) adapters are not network devices until
+.BR slcand (8)
+attaches them, and are not handled by the rule.
+.SH ENVIRONMENT
+.TP
+.B CANOPEN_CHANNEL
+.TQ
+.B CANOPEN_INTERFACE
+.TQ
+.B CANOPEN_BITRATE
+.TQ
+.B CANOPEN_NODE
+.TQ
+.B CANOPEN_EDS
+Defaults for the bus options of the same name.
+.SH FILES
+.TP
+.I /etc/default/canopen\-node\-tools
+Interface settings used by the service.
+.TP
+.IR /etc/canopen\-node\-tools/ IFACE .conf
+Per\-interface overrides, same syntax.
+.TP
+.I /usr/libexec/canopen\-node\-tools/canbus\-up
+The script the service runs.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+The operation ran and did not succeed: a value read back differently, a
+state was not reached, an update was refused or did not complete, no node
+answered a scan.
+.TP
+.B 2
+Bad arguments, an unknown object, or a value that does not fit its type.
+.TP
+.B 3
+No bus or no answer: the interface does not exist or is down, or the node
+did not respond in time.
+.TP
+.B 4
+The node answered with an SDO abort, for example writing a read\-only
+object or a value outside the range the node accepts.
+.TP
+.B 130
+Interrupted.
+.SH EXAMPLES
+Bring up can0 at boot and see who is on the bus:
+.PP
+.EX
+sudo systemctl enable \-\-now canopen\-node\-tools@can0
+canopen\-node scan
+.EE
+.PP
+Change the acceleration of both axes and store it:
+.PP
+.EX
+canopen\-node set 6083=8000 6883=8000 \-\-save
+.EE
+.PP
+Enable axis 1, then stop it:
+.PP
+.EX
+canopen\-node state enabled \-a 1
+canopen\-node state quick\-stop \-a 1
+.EE
+.PP
+Update the firmware of node 0x11, then show what it runs:
+.PP
+.EX
+canopen\-node \-n 0x11 ota flash build/robocar_canopen_drive.bin
+canopen\-node \-n 0x11 ota status
+.EE
+.PP
+Use the result in a script:
+.PP
+.EX
+canopen\-node \-\-json info | jq \-r .firmware_version
+.EE
+.SH SEE ALSO
+.BR candump (1),
+.BR cansend (1),
+.BR ip\-link (8),
+.BR slcand (8),
+.BR systemd.service (5),
+.BR udev (7)
+.PP
+CiA 301, CANopen application layer and communication profile.
+CiA 402, drives and motion control device profile.

@@ -81,3 +81,14 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Debian package builds (canopen-node-tools/, packaging/)
+**/debian/.debhelper/
+**/debian/debhelper-build-stamp
+**/debian/files
+**/debian/*.substvars
+**/debian/*.debhelper.log
+**/debian/canopen-node-tools/
+**/debian/python3-canopen/
+.pybuild/
+*.egg-info/

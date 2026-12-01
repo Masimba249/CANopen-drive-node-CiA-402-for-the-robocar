@@ -1,0 +1,26 @@
+[Unit]
+Description=Bring up SocketCAN interface %I for CANopen
+Documentation=man:canopen-node(1)
+# Start only once the kernel has created the interface, and stop with it, so
+# a USB adapter that is unplugged and plugged back in is reconfigured.
+BindsTo=sys-subsystem-net-devices-%i.device
+After=sys-subsystem-net-devices-%i.device
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/canopen-node-tools/canbus-up %I
+# "-": on hot-unplug the interface is already gone when this runs.
+ExecStop=-/usr/libexec/canopen-node-tools/canbus-up %I down
+# Configuring a link needs CAP_NET_ADMIN and nothing else.
+CapabilityBoundingSet=CAP_NET_ADMIN
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+# "systemctl enable canopen-node-tools@can0" brings can0 up whenever it
+# appears, at boot or on hot-plug.
+WantedBy=sys-subsystem-net-devices-%i.device

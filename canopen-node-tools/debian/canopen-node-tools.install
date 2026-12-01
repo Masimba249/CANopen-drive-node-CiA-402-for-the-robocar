@@ -1,0 +1,2 @@
+scripts/canbus-up usr/libexec/canopen-node-tools/
+etc/default/canopen-node-tools etc/default/

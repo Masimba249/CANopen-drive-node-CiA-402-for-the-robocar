@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+
+export PYBUILD_NAME=canopen-node-tools
+export PYBUILD_TEST_PYTEST=1
+
+%:
+	dh $@ --buildsystem=pybuild
+
+# The script must be executable whatever the checkout did to its mode.
+execute_after_dh_install:
+	chmod 0755 debian/canopen-node-tools/usr/libexec/canopen-node-tools/canbus-up
+
+# A template unit with no default instance: nothing to enable or start at
+# install time. The admin enables canopen-node-tools@IFACE, or udev starts it.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start

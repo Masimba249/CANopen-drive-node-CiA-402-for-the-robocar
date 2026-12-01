@@ -1,0 +1,43 @@
+Source: canopen-node-tools
+Section: electronics
+Priority: optional
+Maintainer: Collins Masimba <Masimba249@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-can,
+ python3-canopen,
+ python3-pytest <!nocheck>,
+ python3-setuptools,
+Standards-Version: 4.7.2
+Homepage: https://github.com/Masimba249/CANopen-drive-node-CiA-402-for-the-robocar
+Vcs-Browser: https://github.com/Masimba249/CANopen-drive-node-CiA-402-for-the-robocar
+Vcs-Git: https://github.com/Masimba249/CANopen-drive-node-CiA-402-for-the-robocar.git
+Rules-Requires-Root: no
+Testsuite: autopkgtest-pkg-pybuild
+
+Package: canopen-node-tools
+Architecture: all
+Depends:
+ iproute2,
+ ${misc:Depends},
+ ${python3:Depends},
+Recommends:
+ can-utils,
+Description: command-line tools for a CANopen CiA 402 drive node
+ canopen-node talks to a CANopen node over a SocketCAN interface. It can
+ scan the bus, show a node's identity and state, read and write its object
+ dictionary with type and range checking, back up and replay its
+ configuration, and walk each axis of a CiA 402 drive through the power
+ state machine, confirming every transition from the statusword.
+ .
+ It also updates firmware over CAN: SDO block download into the spare flash
+ slot, CRC-32 verification, and a confirm step that the node waits for
+ before keeping the new image, so an image that cannot use the bus rolls
+ itself back.
+ .
+ The package includes a systemd unit that configures and brings up a CAN
+ interface, and a udev rule that starts it when a USB-CAN adapter is
+ plugged in.

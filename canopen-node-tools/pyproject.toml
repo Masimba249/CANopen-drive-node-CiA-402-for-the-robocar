@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "canopen-node-tools"
+dynamic = ["version"]
+description = "Command-line tools for a CANopen CiA 402 drive node over SocketCAN"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Collins Masimba" }]
+keywords = ["canopen", "cia402", "socketcan", "can", "firmware-update"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Hardware",
+]
+dependencies = [
+    "canopen>=2.0",
+    "python-can>=4.0",
+]
+
+[project.scripts]
+canopen-node = "canopen_node_tools.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "canopen_node_tools.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+canopen_node_tools = ["data/*.eds"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

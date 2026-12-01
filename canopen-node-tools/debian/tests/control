@@ -1,0 +1,7 @@
+Test-Command: canopen-node --version && canopen-node --help >/dev/null && canopen-node state --help >/dev/null
+Depends: @
+Restrictions: superficial
+
+Test-Command: test -x /usr/libexec/canopen-node-tools/canbus-up && sh -n /usr/libexec/canopen-node-tools/canbus-up
+Depends: @
+Restrictions: superficial

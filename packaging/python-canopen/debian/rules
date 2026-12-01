@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+include /usr/share/dpkg/pkg-info.mk
+
+export PYBUILD_NAME=canopen
+# The sdist carries no git metadata; give setuptools-scm the version.
+export SETUPTOOLS_SCM_PRETEND_VERSION=$(DEB_VERSION_UPSTREAM)
+
+%:
+	dh $@ --buildsystem=pybuild

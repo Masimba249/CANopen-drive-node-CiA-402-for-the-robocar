@@ -97,6 +97,23 @@ master/fota_client.py firmware/build/robocar_canopen_drive.bin
 master/fota_client.py firmware/build/robocar_canopen_drive.bin --no-confirm  # prove the rollback
 ```
 
+### As an installed tool (Debian package)
+
+[`canopen-node-tools/`](canopen-node-tools/) packages the same functionality
+as a Debian package: a `canopen-node` command for reading and writing
+objects, CiA 402 state changes and OTA updates, plus a systemd unit that
+brings up `can0`, a udev rule for USB-CAN adapters and a man page.
+python-canopen is not in Debian, so
+[`packaging/python-canopen/`](packaging/python-canopen/) packages it too.
+
+```bash
+sudo apt install ./python3-canopen_2.4.1-1_all.deb ./canopen-node-tools_0.1.0_all.deb
+sudo systemctl enable --now canopen-node-tools@can0
+canopen-node info
+canopen-node state enabled
+canopen-node ota flash firmware/build/robocar_canopen_drive.bin
+```
+
 ## Default bus configuration
 
 Node-id `0x10`, 500 kbit/s.
